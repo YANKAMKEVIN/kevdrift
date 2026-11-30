@@ -6,10 +6,8 @@
 <title>KEVDRIFT</title>
 <meta name="description" content="Jeu de course arcade rétro-futuriste : drift, turbo et néons, sur ordinateur et téléphone.">
 <meta name="theme-color" content="#05010f">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
 </head>
-<body>
+<body data-screen="sTitle">
 <canvas id="c"></canvas>
 <div class="fx scan"></div>
 <div class="fx vig"></div>
@@ -62,7 +60,7 @@
   <div class="panel" style="width:min(420px,100%);text-align:center">
     <h2>Pause</h2>
     <div class="sub" style="margin-bottom:18px">Le moteur tourne encore.</div>
-    <div style="display:grid;gap:10px">
+    <div class="pgrid">
       <button class="big" id="bResume" style="transform:none">REPRENDRE</button>
       <button class="ghost" id="bRestart">Recommencer la course</button>
       <button class="ghost" data-setting="music">Musique : oui</button>
