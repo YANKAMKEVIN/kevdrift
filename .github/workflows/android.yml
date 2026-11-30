@@ -34,6 +34,16 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+      - name: Miroir de Maven Central (évite les refus 429 du dépôt central)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/miroir.gradle <<'G'
+          def miroir = { RepositoryHandler r -> r.maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' } }
+          allprojects {
+            buildscript { miroir(repositories) }
+            miroir(repositories)
+          }
+          G
       - run: npm ci --no-audit --no-fund
       - name: Fichiers du jeu -> projet Android
         run: npm run mobile:sync
@@ -53,7 +63,7 @@ jobs:
         working-directory: android
         env:
           KEV_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: ./gradlew --no-daemon assembleDebug assembleRelease
+        run: ./gradlew --no-daemon assembleDebug assembleRelease || (sleep 30 && ./gradlew --no-daemon assembleDebug assembleRelease)
       - name: Contrôle de l'APK (paquet, version, signature)
         id: v
         run: |
