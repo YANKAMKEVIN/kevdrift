@@ -84,6 +84,10 @@ body.touch .speedo{background:rgba(14,6,32,.55);padding:4px 12px 6px;border-radi
 body.touch #pauseBtn{left:max(14px,env(safe-area-inset-left));transform:none;top:calc(max(12px,env(safe-area-inset-top)) + 100px)}
 body.touch .tr{top:max(12px,env(safe-area-inset-top))}
 .res{text-align:center}
+.pgrid{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.pgrid>*{grid-column:1/-1}
+/* téléphone couché : les trois réglages côte à côte, la pause tient sans défiler */
+@media(max-height:500px){#sPause .panel{padding-top:14px;padding-bottom:14px}.pgrid>[data-setting]{grid-column:auto;padding:10px 6px}#sPause .sub{margin-bottom:10px!important}.res .place{font-size:64px}.res .verdict{margin:2px 0 8px;font-size:20px}}
 .res .place{font:clamp(70px,16vw,140px)/1 Audiowide,sans-serif;background:linear-gradient(180deg,#fff,#ffd23f 50%,#ff2bd6);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 20px rgba(255,210,63,.5))}
 .res .verdict{font:24px Audiowide,sans-serif;color:var(--cyan);margin:6px 0 16px}
 .res table{margin:0 auto;border-collapse:collapse;font-size:16px}
