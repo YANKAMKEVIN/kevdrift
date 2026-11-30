@@ -10,6 +10,8 @@ import { stillFrame } from './still.ts';
 import { loadArt } from './render/art.ts';
 import { stepParticles } from './render/particles.ts';
 import { attachCanvas, render, resize } from './render/renderer.ts';
+import { quality, trackFrame } from './render/quality.ts';
+import { view } from './render/view.ts';
 import { buildRivalImgs } from './render/scene.ts';
 import { audio, suspendAudio } from './audio/core.ts';
 import { startSequencer } from './audio/music.ts';
@@ -19,7 +21,7 @@ import { $ } from './ui/dom.ts';
 import { wireEvents } from './ui/feedback.ts';
 import { hud, initHud } from './ui/hud.ts';
 import { applySettings, attract, goBack, pause, resume, startRace, wireButtons } from './ui/screens.ts';
-import { initNatif } from './native/natif.ts';
+import { initNatif, isNative } from './native/natif.ts';
 import { buildTitleRecords } from './ui/menus.ts';
 import { VERSION } from './version.ts';
 
@@ -31,6 +33,11 @@ const MAX_FRAME = 0.1;
 
 function frame(now: number): void {
   const t0 = performance.now();
+  const cap = trackFrame(now - loop.last, view.cap);
+  if (cap !== null) {
+    view.cap = cap;
+    resize();
+  }
   const dt = Math.min(MAX_FRAME, (now - loop.last) / 1000);
   loop.last = now;
   loop.acc += dt * TURBO;
@@ -68,7 +75,9 @@ function veille(cachee: boolean): void {
   if (cachee) {
     releaseAll();
     if (race.phase === 'race' || race.phase === 'countdown') pause();
-    stopLoop();
+    // L'événement natif « pause » peut arriver après le retour dans l'appli : la boucle ne s'arrête
+    // que si la page est vraiment cachée (sinon, plus rien ne la relancerait).
+    if (document.hidden) stopLoop();
     suspendAudio(true);
   } else {
     suspendAudio(false);
@@ -81,7 +90,7 @@ const w = window as unknown as Record<string, unknown>;
 w.__kd = () => ({
   state: race.phase, pos: race.pos, lap: race.lap, raceT: race.raceT, speed: Math.round(race.player.speed),
   x: race.player.x, rank: rankOf(race), boost: race.player.boostT, charge: race.player.charge, drift: race.player.drift,
-  fps: loop.fps, running: loop.raf !== 0, steps: loop.steps, saveStatus: profile.status,
+  fps: loop.fps, dpr: view.DPR, running: loop.raf !== 0, steps: loop.steps, saveStatus: profile.status,
   input: { ...race.input }, screen: document.body.dataset.screen,
   work: { frames: work.count, p50: work.quantile(0.5), p95: work.quantile(0.95), max: work.quantile(1) },
 });
@@ -108,6 +117,8 @@ function boot(): void {
 }
 
 race.autopilot = ROBOT;
+// Appli Android : résolution adaptée au téléphone si les images arrivent trop lentement.
+quality.auto = isNative();
 audio.race = race;
 audio.onReady.push(startSequencer);
 attachCanvas($('c') as HTMLCanvasElement);

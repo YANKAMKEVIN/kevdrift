@@ -1,4 +1,5 @@
 /** Géométrie de l'écran : taille, densité de pixels plafonnée, horizon, place de la voiture. */
+import { lite, LITE_DRAW } from './quality.ts';
 
 export const view = {
   W: 0,
@@ -13,6 +14,8 @@ export const view = {
   DRAW: 260,
   /** Le joueur a touché l'écran : boutons tactiles et accélération automatique. */
   touchMode: false,
+  /** Plafond de résolution, abaissé par la qualité automatique (quality.ts). */
+  cap: 1.5,
 };
 
 /** Densité de pixels maximale et budget de pixels du canvas (perf mobile). */
@@ -30,8 +33,8 @@ export function carBase(): number {
 }
 
 /** Densité retenue : celle de l'écran, plafonnée à MAX_DPR et au budget de pixels. */
-export function cappedDpr(deviceDpr: number, w: number, h: number): number {
-  const dpr = Math.min(deviceDpr || 1, MAX_DPR);
+export function cappedDpr(deviceDpr: number, w: number, h: number, cap: number = MAX_DPR): number {
+  const dpr = Math.min(deviceDpr || 1, MAX_DPR, cap);
   return Math.min(dpr, Math.sqrt(PIXEL_BUDGET / Math.max(1, w * h)));
 }
 
@@ -39,9 +42,9 @@ export function cappedDpr(deviceDpr: number, w: number, h: number): number {
 export function layout(w: number, h: number, deviceDpr: number): void {
   view.W = w;
   view.H = h;
-  view.DPR = cappedDpr(deviceDpr, w, h);
+  view.DPR = cappedDpr(deviceDpr, w, h, view.cap);
   view.PX = Math.max(w / 2, h * 0.36);
   view.CY = portrait() ? h * 0.44 : h * 0.5;
   view.PY = carBase() - view.CY + h * 0.012;
-  view.DRAW = w < 700 ? 200 : MAX_DRAW;
+  view.DRAW = lite(view.cap) ? LITE_DRAW : w < 700 ? 200 : MAX_DRAW;
 }

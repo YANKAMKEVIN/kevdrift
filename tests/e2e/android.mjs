@@ -88,7 +88,7 @@ try {
   await shot('3-course');
 
   const fps = await measureFps(page);
-  check(fps >= MIN_FPS, `cadence en course : ${fps.toFixed(0)} images/s (minimum ${MIN_FPS} sur l'émulateur)`);
+  check(fps >= MIN_FPS, `cadence en course : ${fps.toFixed(0)} images/s, résolution ${(await etat(page)).dpr} (minimum ${MIN_FPS} sur l'émulateur)`);
 
   // Bouton retour en course : pause (l'appli ne se ferme pas) ; une deuxième fois : la course reprend.
   await retourVers(page, "retour en course : pause (l'appli ne se ferme pas)", enPause);
