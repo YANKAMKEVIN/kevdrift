@@ -18,7 +18,8 @@ import { initInput, latch, releaseAll } from './input.ts';
 import { $ } from './ui/dom.ts';
 import { wireEvents } from './ui/feedback.ts';
 import { hud, initHud } from './ui/hud.ts';
-import { applySettings, attract, pause, startRace, wireButtons } from './ui/screens.ts';
+import { applySettings, attract, goBack, pause, resume, startRace, wireButtons } from './ui/screens.ts';
+import { initNatif } from './native/natif.ts';
 import { buildTitleRecords } from './ui/menus.ts';
 import { VERSION } from './version.ts';
 
@@ -62,9 +63,9 @@ function stopLoop(): void {
   loop.raf = 0;
 }
 
-/** Onglet caché : course en pause, boucle arrêtée, son coupé (batterie des téléphones). */
-function onVisibility(): void {
-  if (document.hidden) {
+/** Onglet caché ou appli Android derrière : course en pause, boucle arrêtée, son coupé (batterie des téléphones). */
+function veille(cachee: boolean): void {
+  if (cachee) {
     releaseAll();
     if (race.phase === 'race' || race.phase === 'countdown') pause();
     stopLoop();
@@ -112,7 +113,18 @@ audio.onReady.push(startSequencer);
 attachCanvas($('c') as HTMLCanvasElement);
 resize();
 addEventListener('resize', resize);
-document.addEventListener('visibilitychange', onVisibility);
+document.addEventListener('visibilitychange', () => veille(document.hidden));
+// Appli Android : bouton retour (comme Échap) et arrière-plan.
+initNatif({
+  etatRetour: () => ({ phase: race.phase, ecran: document.body.dataset.screen === 'race' ? null : (document.body.dataset.screen ?? null) }),
+  retour: a => {
+    if (a === 'pause') pause();
+    else if (a === 'reprendre') resume();
+    else if (a === 'grille') goBack();
+    else if (a === 'menu') $('bMenu').click();
+  },
+  veille,
+});
 wireEvents();
 wireButtons();
 initInput();

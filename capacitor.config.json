@@ -1,0 +1,15 @@
+{
+  "appId": "dev.kevin.kevdrift",
+  "appName": "KEVDRIFT",
+  "webDir": "dist",
+  "backgroundColor": "#05010f",
+  "loggingBehavior": "debug",
+  "android": {
+    "backgroundColor": "#05010f",
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "disable", "hidden": true }
+  }
+}
