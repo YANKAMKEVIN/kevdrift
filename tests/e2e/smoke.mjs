@@ -123,6 +123,9 @@ try {
       if (sel === '#bStart') {
         await checkButtons(page, prof.name, 'grille de départ');
         if (prof.touch) await checkTargets(page, prof.name, 'grille de départ');
+        // barre d'actions collée en bas (petit écran) : opaque, les cartes ne transparaissent pas derrière les boutons
+        const foot = await page.evaluate(() => { const cs = getComputedStyle(document.querySelector('#sSelect .foot')); return { pos: cs.position, bg: cs.backgroundColor }; });
+        if (foot.pos === 'sticky' && /rgba\(.*,\s*0?\.\d+\)$|transparent/.test(foot.bg)) fail(prof.name, `grille de départ : barre d'actions collée mais transparente (${foot.bg})`);
       }
       try { await act(page, prof.touch, sel); } catch (e) { fail(prof.name, `impossible d'actionner ${sel} : ${e.message.split('\n')[0]}`); }
     }
