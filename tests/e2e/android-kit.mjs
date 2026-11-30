@@ -8,8 +8,14 @@ const ROOT = new URL('../..', import.meta.url).pathname;
 export const PKG = JSON.parse(readFileSync(`${ROOT}capacitor.config.json`, 'utf8')).appId;
 export const VERSION = JSON.parse(readFileSync(`${ROOT}package.json`, 'utf8')).version;
 export const OUT = process.env.SMOKE_SHOTS || 'tests/e2e/out';
-/** Émulateur logiciel de la CI (sans carte graphique) : lent ; un vrai téléphone tient 60 images/s. */
-export const MIN_FPS = Number(process.env.ANDROID_MIN_FPS || 4);
+/**
+ * Travail du jeu par image (simulation + rendu + tableau de bord, mesuré par le jeu) : médiane et
+ * 95 % des images. C'est ce que le jeu maîtrise. Le nombre d'images par seconde, lui, dépend surtout
+ * de l'affichage de l'émulateur logiciel de la CI (sans carte graphique) : 3 à 5 images/s pour
+ * 3 à 4 ms de travail, et toujours sous 10 images/s même toile cachée. Il est affiché pour information.
+ */
+export const MAX_WORK_P50 = Number(process.env.ANDROID_MAX_WORK_P50 || 8);
+export const MAX_WORK_P95 = Number(process.env.ANDROID_MAX_WORK_P95 || 30);
 mkdirSync(OUT, { recursive: true });
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -156,20 +162,22 @@ export async function inForeground() {
   return (await sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2')).includes(PKG);
 }
 
-/** Cadence d'images mesurée pendant 3 s dans la page. */
-export const measureFps = (page) =>
+/** Pendant `ms` : cadence d'images, et travail du jeu par image (window.__kd().work) sur cette fenêtre. */
+export const measureFrames = (page, ms = 6000) =>
   page.evaluate(
-    () =>
+    (ms) =>
       new Promise((res) => {
+        window.__kdPerfReset();
         let n = 0;
         const t = performance.now();
         const f = () => {
           n++;
-          if (performance.now() - t < 3000) requestAnimationFrame(f);
-          else res(n / 3);
+          if (performance.now() - t < ms) requestAnimationFrame(f);
+          else res({ fps: (n * 1000) / ms, work: window.__kd().work });
         };
         requestAnimationFrame(f);
       }),
+    ms,
   );
 
 /** Fin du parcours : plantages natifs, erreurs JavaScript, bilan et code de sortie. */

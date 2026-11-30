@@ -2,14 +2,14 @@
  * Parcours complet de l'appli Android de KEVDRIFT sur un vrai Android (émulateur de la CI ou
  * téléphone branché en USB) : installation, démarrage, polices embarquées, pont natif, grille de
  * départ, course au doigt (commandes tactiles, direction), bouton retour (grille, course, pause,
- * titre), bouton pause, arrière-plan (course en pause), paysage, cadence d'images, puis sortie.
+ * titre), bouton pause, arrière-plan (course en pause), paysage, travail par image et qualité automatique, puis sortie.
  *
  * Lancer : npm run mobile:test -- [chemin/vers/app.apk]
  * (APK de debug par défaut : il autorise l'inspection de la WebView par adb)
  */
 import { spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync, readFileSync } from 'node:fs';
-import { back, check, diag, finish, homeAndBack, inForeground, launch, measureFps, MIN_FPS, OUT, rotate, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
+import { back, check, diag, finish, homeAndBack, inForeground, launch, MAX_WORK_P50, MAX_WORK_P95, measureFrames, OUT, rotate, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
 
 const APK = process.argv[2] || 'android/app/build/outputs/apk/debug/app-debug.apk';
 const etat = (page) => page.evaluate(() => window.__kd());
@@ -84,11 +84,22 @@ try {
   await tapOn(page, '#tR', { holdMs: 2500 });
   await sleep(300);
   const apres = await etat(page);
-  if (!check(apres.x > avant.x + 0.02 && apres.pos > avant.pos, `direction au doigt : la voiture va à droite (${avant.x.toFixed(2)} → ${apres.x.toFixed(2)}) et avance (${apres.speed} km/h)`)) await diag('direction');
+  if (!check(apres.x > avant.x + 0.02 && apres.pos > avant.pos, `direction au doigt : la voiture va à droite (${avant.x.toFixed(2)} → ${apres.x.toFixed(2)}) et avance (vitesse ${avant.speed} → ${apres.speed})`)) await diag('direction');
   await shot('3-course');
 
-  const fps = await measureFps(page);
-  check(fps >= MIN_FPS, `cadence en course : ${fps.toFixed(0)} images/s, résolution ${(await etat(page)).dpr} (minimum ${MIN_FPS} sur l'émulateur)`);
+  // Perf : le travail du jeu par image est jugé ; la cadence (affichage de l'émulateur) est donnée pour information.
+  // Résolution de départ : celle de l'écran, plafonnée comme le fait le jeu (view.ts : 1,5 et 2,4 Mpx).
+  const dprDepart = await page.evaluate(() => Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2.4e6 / (innerWidth * innerHeight))));
+  const { fps, work } = await measureFrames(page);
+  const dpr = (await etat(page)).dpr;
+  console.log(`      cadence en course : ${fps.toFixed(1)} images/s, résolution ${dpr} (pour information)`);
+  check(
+    work.frames >= 5 && work.p50 <= MAX_WORK_P50 && work.p95 <= MAX_WORK_P95,
+    `travail du jeu par image : médiane ${work.p50.toFixed(1)} ms (max ${MAX_WORK_P50}), 95 % sous ${work.p95.toFixed(1)} ms (max ${MAX_WORK_P95}), ${work.frames} images`,
+  );
+  // Qualité automatique : si les images arrivent lentement, la résolution doit avoir baissé.
+  if (fps < 30) check(dpr < dprDepart, `qualité automatique : images lentes (${fps.toFixed(1)}/s), résolution abaissée de ${dprDepart.toFixed(2)} à ${dpr}`);
+  else check(true, `cadence suffisante (${fps.toFixed(0)} images/s) : résolution gardée à ${dpr}`);
 
   // Bouton retour en course : pause (l'appli ne se ferme pas) ; une deuxième fois : la course reprend.
   await retourVers(page, "retour en course : pause (l'appli ne se ferme pas)", enPause);
