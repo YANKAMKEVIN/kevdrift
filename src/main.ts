@@ -10,7 +10,7 @@ import { stillFrame } from './still.ts';
 import { loadArt } from './render/art.ts';
 import { stepParticles } from './render/particles.ts';
 import { attachCanvas, render, resize } from './render/renderer.ts';
-import { quality, trackFrame } from './render/quality.ts';
+import { lite, quality, trackFrame } from './render/quality.ts';
 import { view } from './render/view.ts';
 import { buildRivalImgs } from './render/scene.ts';
 import { audio, suspendAudio } from './audio/core.ts';
@@ -37,6 +37,7 @@ function frame(now: number): void {
   if (cap !== null) {
     view.cap = cap;
     resize();
+    document.documentElement.classList.toggle('lite', lite(cap));
   }
   const dt = Math.min(MAX_FRAME, (now - loop.last) / 1000);
   loop.last = now;

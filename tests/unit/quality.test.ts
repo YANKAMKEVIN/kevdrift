@@ -11,10 +11,11 @@ afterEach(() => {
 });
 
 describe('qualité automatique (appli Android)', () => {
-  test('baisse la résolution par paliers quand les images sont lentes, jamais sous 0,75', () => {
+  test('baisse la résolution par paliers quand les images sont lentes, jamais sous 0,5', () => {
     expect(nextCap(SLOW_MS + 10, 1.5)).toBe(1);
     expect(nextCap(SLOW_MS + 10, 1)).toBe(0.75);
-    expect(nextCap(SLOW_MS + 10, 0.75)).toBe(0.75);
+    expect(nextCap(SLOW_MS + 10, 0.75)).toBe(0.5);
+    expect(nextCap(SLOW_MS + 10, 0.5)).toBe(0.5);
     expect(nextCap(16.7, 1.5)).toBe(1.5);
   });
   test('coupée dans le navigateur : rien ne change', () => {
@@ -33,13 +34,15 @@ describe('qualité automatique (appli Android)', () => {
     expect(trackFrame(5000, 1.5)).toBeNull();
     expect(quality.n).toBe(0);
   });
-  test('le plafond s\'applique à la toile, et le dernier palier dessine la route moins loin', () => {
+  test('le plafond s\'applique à la toile, et les paliers légers dessinent la route moins loin', () => {
     expect(cappedDpr(2.625, 412, 915, 0.75)).toBe(0.75);
     view.cap = 0.75;
     layout(412, 915, 2.625);
     expect(view.DPR).toBe(0.75);
     expect(lite(view.cap)).toBe(true);
     expect(view.DRAW).toBe(LITE_DRAW);
+    expect(lite(0.5)).toBe(true);
+    expect(lite(1)).toBe(false);
     view.cap = 1.5;
     layout(412, 915, 2.625);
     expect(view.DRAW).toBe(200);
