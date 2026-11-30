@@ -60,7 +60,7 @@ Circuit et machine choisis, réglages, et pour chaque circuit le record de cours
 ## Tests
 ```bash
 npm run typecheck     # TypeScript strict
-npm test              # Vitest : physique, drift, plaques, collisions, IA, tours, sauvegarde, robot, appuis brefs, menus… (203 tests)
+npm test              # Vitest : physique, drift, plaques, collisions, IA, tours, sauvegarde, robot, appuis brefs, menus, appli Android… (216 tests)
 npm run bot           # robot sans navigateur : 9 courses complètes (3 circuits × 3 machines)
 npm run build         # puis, sur le jeu construit :
 npm run smoke         # fumée : ordinateur, iPhone SE (debout et couché), Pixel 7 couché ; travail par image mesuré
@@ -88,6 +88,7 @@ KEVDRIFT existe aussi en appli Android (Capacitor) : plein écran, icône et éc
 - **Bouton retour** : comme Échap. En course, il met en pause, et en pause il relance la course. Sur la grille de départ, il revient au titre ; aux résultats, il ramène au menu ; au titre, il quitte l'appli.
 - **Arrière-plan** : la course se met en pause, l'image et le son s'arrêtent.
 - **CI** (`.github/workflows/android.yml`) : construction de l'APK, puis parcours au doigt sur un émulateur Android (`tests/e2e/android.mjs`) ; à chaque fusion sur `main`, l'APK est publié dans les Releases (`android-v<version>`).
+- **Perf sur l'émulateur** : le parcours juge le travail du jeu par image (médiane ≤ 8 ms, 95 % ≤ 30 ms ; mesuré 3 à 4 ms) et vérifie que la qualité automatique baisse la résolution quand les images arrivent lentement. Le nombre d'images par seconde est affiché pour information seulement : l'émulateur de la CI dessine sans carte graphique et plafonne à 3–5 images/s quel que soit le jeu (sous 10 images/s même toile cachée), alors qu'un vrai téléphone en tient 60.
 
 ```bash
 npm run mobile:sync     # build + contrôle de dist/ + copie dans android/
@@ -97,3 +98,7 @@ npm run mobile:test     # parcours au doigt sur un Android branché (adb)
 ```
 
 Signature : `bash mobile/creer-cle.sh kevdrift` crée la clé et l'enregistre dans les secrets GitHub (jamais dans le dépôt).
+
+## À décider par Kevin
+- **Fantôme du meilleur tour** et **classement local** (plusieurs temps par circuit) : idées de jeu, pas commencées.
+- **Glisser le doigt de ◀ à ▶** sans le lever : aujourd'hui il faut relever le doigt pour changer de côté. Le permettre change la prise en main au tactile.
