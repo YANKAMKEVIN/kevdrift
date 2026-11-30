@@ -9,13 +9,17 @@ import { setup, sleep, SHOTS } from './browser.mjs';
 // Réglages propres au jeu
 const cfg = {
   start: ['#bPlay', '#bStart'], startTouch: ['#bPlay', '#bStart'], keys: ['ArrowUp', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'Space'],
-  minFps: 8,
+  // Travail du jeu par image (simulation + rendu + tableau de bord), mesuré par le jeu lui-même pendant
+  // les ~20 s de jeu : bien plus stable que le nombre d'images par seconde, qui dépend de la charge de la
+  // machine et de la cadence que le navigateur sans écran veut bien donner (affiché pour information).
+  maxWorkP50: 6, maxWorkP95: 20,
 };
 const PLAY_MS = Number(process.env.SMOKE_PLAY_MS || cfg.playMs || 20000);
 const PROFILES = [
   { name: 'ordinateur', ctx: { viewport: { width: 1280, height: 800 } }, touch: false },
   { name: 'iphone-se', ctx: { ...devices['iPhone SE'] }, touch: true },
   { name: 'pixel7-paysage', ctx: { ...devices['Pixel 7'], viewport: { width: 915, height: 412 } }, touch: true },
+  { name: 'iphone-se-paysage', ctx: { ...devices['iPhone SE'], viewport: { width: 667, height: 375 } }, touch: true },
 ];
 const only = process.env.SMOKE_ONLY;
 
@@ -46,6 +50,20 @@ async function checkButtons(page, p, step) {
   for (const b of bad) fail(p, `${step} : bouton hors écran et inaccessible : ${b}`);
   const ov = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   if (ov > 2) fail(p, `${step} : la page déborde de ${ov} px à l'horizontale`);
+}
+
+// Au doigt, chaque bouton visible fait au moins 44 × 44 px (recommandation d'accessibilité).
+async function checkTargets(page, p, step) {
+  const small = await page.evaluate(() => {
+    const out = [];
+    for (const el of document.querySelectorAll('button, .tb')) {
+      const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || r.width === 0 || el.closest('.screen:not(.on)')) continue;
+      if (r.width < 44 || r.height < 44) out.push(`${el.id || el.dataset.setting || el.textContent.trim().slice(0, 20)} (${Math.round(r.width)}×${Math.round(r.height)})`);
+    }
+    return out;
+  });
+  for (const b of small) fail(p, `${step} : cible trop petite pour un doigt : ${b}`);
 }
 
 async function act(page, touch, sel) {
@@ -102,6 +120,10 @@ try {
     await checkButtons(page, prof.name, 'accueil');
     await page.screenshot({ path: `${SHOTS}/${prof.name}-1-accueil.png` });
     for (const sel of (prof.touch ? cfg.startTouch || cfg.start : cfg.start) || []) {
+      if (sel === '#bStart') {
+        await checkButtons(page, prof.name, 'grille de départ');
+        if (prof.touch) await checkTargets(page, prof.name, 'grille de départ');
+      }
       try { await act(page, prof.touch, sel); } catch (e) { fail(prof.name, `impossible d'actionner ${sel} : ${e.message.split('\n')[0]}`); }
     }
     await sleep(1000);
@@ -110,11 +132,7 @@ try {
       const ok = await page.locator(sel).first().isVisible().catch(() => false);
       if (!ok) fail(prof.name, `${sel} devrait être visible après le lancement`);
     }
-    if (!prof.touch && cfg.minFps) {
-      const f = await fps(page);
-      console.log(`  ${f.toFixed(1)} images/s`);
-      if (f < cfg.minFps) fail(prof.name, `${f.toFixed(1)} images/s, minimum ${cfg.minFps}`);
-    }
+    if (!prof.touch) console.log(`  ${(await fps(page)).toFixed(1)} images/s (pour information)`);
     if (prof.touch) {
       // les boutons tactiles ne doivent pas se chevaucher (un doigt sur FREIN ne doit pas cacher ▶)
       const overlaps = await page.evaluate(() => {
@@ -130,9 +148,28 @@ try {
       for (const o of overlaps.out) fail(prof.name, `boutons tactiles qui se chevauchent : ${o}`);
     }
     const cdp = prof.touch ? await ctx.newCDPSession(page) : null;
+    await page.evaluate(() => window.__kdPerfReset());
     await play(page, prof.touch, cdp);
+    const work = (await page.evaluate(() => window.__kd())).work;
+    console.log(`  travail par image : médiane ${work.p50.toFixed(2)} ms, 95 % sous ${work.p95.toFixed(2)} ms (${work.frames} dernières images)`);
+    if (work.frames < 60) fail(prof.name, `seulement ${work.frames} images mesurées pendant la partie`);
+    if (work.p50 > cfg.maxWorkP50) fail(prof.name, `travail médian ${work.p50.toFixed(2)} ms par image, maximum ${cfg.maxWorkP50} ms`);
+    if (work.p95 > cfg.maxWorkP95) fail(prof.name, `95e centile ${work.p95.toFixed(2)} ms par image, maximum ${cfg.maxWorkP95} ms`);
     await page.screenshot({ path: `${SHOTS}/${prof.name}-2-partie.png` });
     if (cfg.checkInGame !== false) await checkButtons(page, prof.name, 'en jeu');
+    if (prof.touch) {
+      await checkTargets(page, prof.name, 'en jeu');
+      // pause au doigt : tout le menu tient à l'écran sans défiler, même téléphone couché
+      await act(page, true, '#pauseBtn');
+      const st = await page.evaluate(() => window.__kd().state);
+      if (st !== 'pause') fail(prof.name, `le bouton pause ne met pas en pause (${st})`);
+      await checkButtons(page, prof.name, 'pause');
+      await checkTargets(page, prof.name, 'pause');
+      const over = await page.evaluate(() => { const s = document.getElementById('sPause'); return s.scrollHeight - s.clientHeight; });
+      if (over > 1) fail(prof.name, `pause : le menu déborde de ${over} px, il faut défiler pour le voir en entier`);
+      await page.screenshot({ path: `${SHOTS}/${prof.name}-3-pause.png` });
+      await act(page, true, '#bResume');
+    }
     for (const e of errors) fail(prof.name, `erreur console : ${e.slice(0, 200)}`);
     if (!failures.some(f => f.startsWith(`[${prof.name}]`))) console.log('  OK');
     await ctx.close();
