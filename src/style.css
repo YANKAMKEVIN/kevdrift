@@ -118,3 +118,7 @@ body.noshake .boostfx{display:none}
 @media (prefers-reduced-motion:reduce){.logo,.blink{animation:none}}
 /* Téléphone étroit en portrait : FREIN passe au-dessus de DRIFT pour ne plus couvrir ▶ */
 @media (max-width:440px){#tB{right:calc(max(16px,env(safe-area-inset-right)) + 13px);bottom:calc(max(24px,env(safe-area-inset-bottom)) + 108px)}}
+/* Appli Android : les lignes de balayage plein écran en « multiply » se recomposent à chaque image ; simple voile à la place. */
+.natif .scan{mix-blend-mode:normal;opacity:.6}
+/* Appli Android qui peine (qualité automatique au palier léger) : pas de trame ni de halo plein écran. */
+.lite .scan,.lite .boostfx{display:none}

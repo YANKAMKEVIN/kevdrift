@@ -1,0 +1,8 @@
+{
+  "$comment": "Kit mobile : icône et écran de démarrage tirés de l'illustration du titre (la Lame Rose sous le soleil synthwave, public/art/titre.webp). appId et nom : capacitor.config.json.",
+  "icon": {
+    "background": "public/art/titre.webp",
+    "backgroundCrop": { "left": 600, "top": 330, "width": 740, "height": 740 },
+    "color": "#05010f"
+  }
+}

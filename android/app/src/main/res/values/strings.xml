@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">KEVDRIFT</string>
+    <string name="title_activity_main">KEVDRIFT</string>
+    <string name="package_name">dev.kevin.kevdrift</string>
+    <string name="custom_url_scheme">dev.kevin.kevdrift</string>
+</resources>

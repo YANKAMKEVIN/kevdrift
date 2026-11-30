@@ -79,3 +79,21 @@ Les tests navigateur utilisent Playwright (`npx playwright install chromium` la 
 Non-régression : `tests/unit/fixtures/reference-1.1.0.json` contient 21 courses jouées avec le JavaScript d'origine ; la simulation TypeScript doit les reproduire au millionième près.
 
 Correction trouvée par les tests (1.1.0) : certaines plaques de boost débordaient d'une ligne droite sur le début d'un virage ; elles sont maintenant entièrement sur le droit.
+
+## Appli Android
+
+KEVDRIFT existe aussi en appli Android (Capacitor) : plein écran, icône et écran de démarrage tirés de l'illustration du titre, polices et images embarquées (aucune connexion nécessaire).
+
+- **Télécharger** : [kevdrift.apk](https://github.com/yankamkevin/kevdrift/releases/latest/download/kevdrift.apk) (dernière version publiée).
+- **Bouton retour** : comme Échap. En course, il met en pause, et en pause il relance la course. Sur la grille de départ, il revient au titre ; aux résultats, il ramène au menu ; au titre, il quitte l'appli.
+- **Arrière-plan** : la course se met en pause, l'image et le son s'arrêtent.
+- **CI** (`.github/workflows/android.yml`) : construction de l'APK, puis parcours au doigt sur un émulateur Android (`tests/e2e/android.mjs`) ; à chaque fusion sur `main`, l'APK est publié dans les Releases (`android-v<version>`).
+
+```bash
+npm run mobile:sync     # build + contrôle de dist/ + copie dans android/
+npm run mobile:apk      # APK de release (signé si les secrets ANDROID_KEYSTORE_* existent)
+npm run mobile:icones   # régénère icônes et écran de démarrage (mobile/mobile.config.json)
+npm run mobile:test     # parcours au doigt sur un Android branché (adb)
+```
+
+Signature : `bash mobile/creer-cle.sh kevdrift` crée la clé et l'enregistre dans les secrets GitHub (jamais dans le dépôt).
