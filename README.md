@@ -22,6 +22,8 @@ L'affiche de l'écran titre, le panorama de chaque circuit et les bolides (les t
 | Pause | Échap / P | bouton pause |
 | Musique on/off | M | menu |
 
+Menus au clavier : à l'ouverture d'un écran, le focus va sur son bouton principal (DÉMARRER, REPRENDRE, CIRCUIT SUIVANT) ; les flèches passent d'un bouton à l'autre (↑ ↓ sautent d'une rangée de cartes à l'autre), Entrée ou Espace choisissent, Échap revient de la grille de départ au titre. Un appui plus bref qu'une image (téléphone lent) n'est jamais perdu : la commande reste enfoncée jusqu'au pas de simulation suivant.
+
 ## Réglages
 Sur la grille de départ et dans la pause : **Musique**, **Sons** (bruitages et moteur) et **Secousses** (tremblements et flashs de l'écran). Ils sont sauvegardés.
 
@@ -35,6 +37,8 @@ npm run dev        # serveur de développement Vite, rechargement à chaud
 npm run build      # jeu construit dans dist/
 npm run preview    # sert dist/
 ```
+
+Les polices (Audiowide, Chakra Petch, licence SIL OFL) sont embarquées dans le jeu (`src/fonts/`) : aucun serveur extérieur, et le jeu s'affiche pareil hors ligne.
 
 ## Technique
 TypeScript strict, construit par Vite, sans dépendance à l'exécution ; rendu pseudo-3D sur canvas, son par la Web Audio API. La simulation est pure (aucun DOM, aucun hasard) et tourne à pas fixe de 1/60 s ; le rendu, le son et l'interface la lisent sans la modifier.
@@ -56,13 +60,20 @@ Circuit et machine choisis, réglages, et pour chaque circuit le record de cours
 ## Tests
 ```bash
 npm run typecheck     # TypeScript strict
-npm test              # Vitest : physique, drift, plaques, collisions, IA, tours, sauvegarde, robot… (188 tests)
+npm test              # Vitest : physique, drift, plaques, collisions, IA, tours, sauvegarde, robot, appuis brefs, menus… (203 tests)
 npm run bot           # robot sans navigateur : 9 courses complètes (3 circuits × 3 machines)
 npm run build         # puis, sur le jeu construit :
-npm run smoke         # fumée : ordinateur, iPhone SE, Pixel 7 couché
+npm run smoke         # fumée : ordinateur, iPhone SE (debout et couché), Pixel 7 couché ; travail par image mesuré
 npm run partie        # parcours complet piloté par le robot : course, records, pause, réglages, rechargement, onglet caché, anciennes sauvegardes
+npm run clavier       # le jeu entier au clavier : menus, flèches, Échap, pause, résultats, appuis brefs (36 vérifications)
+npm run captures      # captures de référence du canvas (tests/e2e/captures/), comparées pixel par pixel
 npm run check         # tout, dans l'ordre de la CI
 ```
+Captures de référence : `?still` donne aux tests une image figée du jeu (course rejouée pas à pas par le pilote automatique, hasard à graine fixe) ; seul le canvas est comparé, le tableau de bord en DOM n'y figure pas. Après un changement visuel voulu : `npm run captures -- --update`, puis relire les images avant de les committer.
+
+Perf : la fumée ne juge plus le nombre d'images par seconde (il dépend de la charge de la machine et du navigateur sans écran) mais le travail du jeu par image, mesuré par le jeu lui-même (`window.__kd().work`) : médiane ≤ 6 ms et 95 % des images ≤ 20 ms.
+
+Machine partagée : les tests servent le jeu sur un port libre pris au hasard entre 5200 et 5999 et vérifient que c'est bien KEVDRIFT qui répond.
 Les tests navigateur utilisent Playwright (`npx playwright install chromium` la première fois). `?robot` fait piloter la voiture par le jeu, `?turbo=N` accélère la course, `#demo`, `#demo2`, `#demo3` lancent une démo. La CI (`.github/workflows/tests.yml`) lance tout sur chaque PR et bloque en cas d'échec.
 
 Non-régression : `tests/unit/fixtures/reference-1.1.0.json` contient 21 courses jouées avec le JavaScript d'origine ; la simulation TypeScript doit les reproduire au millionième près.
