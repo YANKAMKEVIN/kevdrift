@@ -1,9 +1,12 @@
 /** Point d'entrée : démarrage, boucle à pas fixe, pause quand l'onglet est caché. */
+import './fonts/fonts.css';
 import './style.css';
 import { profile, race } from './app.ts';
 import { STEP } from './sim/config.ts';
 import { rankOf, update } from './sim/race.ts';
-import { DEMO, ROBOT, TURBO } from './platform/params.ts';
+import { DEMO, ROBOT, STILL, TURBO } from './platform/params.ts';
+import { FrameStats } from './perf.ts';
+import { stillFrame } from './still.ts';
 import { loadArt } from './render/art.ts';
 import { stepParticles } from './render/particles.ts';
 import { attachCanvas, render, resize } from './render/renderer.ts';
@@ -11,7 +14,7 @@ import { buildRivalImgs } from './render/scene.ts';
 import { audio, suspendAudio } from './audio/core.ts';
 import { startSequencer } from './audio/music.ts';
 import { engineUpdate } from './audio/sfx.ts';
-import { initInput, releaseAll } from './input.ts';
+import { initInput, latch, releaseAll } from './input.ts';
 import { $ } from './ui/dom.ts';
 import { wireEvents } from './ui/feedback.ts';
 import { hud, initHud } from './ui/hud.ts';
@@ -20,10 +23,13 @@ import { buildTitleRecords } from './ui/menus.ts';
 import { VERSION } from './version.ts';
 
 const loop = { last: 0, acc: 0, raf: 0, fps: 0, frames: 0, ft: 0, steps: 0 };
+/** Temps de travail de chaque image (mesure de perf lue par les tests de bout en bout). */
+const work = new FrameStats(1200);
 /** Au plus 0,1 s rattrapé d'un coup (onglet lent) : jamais d'avalanche de pas. */
 const MAX_FRAME = 0.1;
 
 function frame(now: number): void {
+  const t0 = performance.now();
   const dt = Math.min(MAX_FRAME, (now - loop.last) / 1000);
   loop.last = now;
   loop.acc += dt * TURBO;
@@ -33,12 +39,14 @@ function frame(now: number): void {
   while (loop.acc >= STEP) {
     update(race, STEP);
     stepParticles(race, STEP);
+    latch.afterStep();
     loop.acc -= STEP;
     loop.steps++;
   }
   render(race);
   hud();
   if (audio.AC) engineUpdate();
+  work.add(performance.now() - t0);
   loop.raf = requestAnimationFrame(frame);
 }
 
@@ -73,7 +81,18 @@ w.__kd = () => ({
   state: race.phase, pos: race.pos, lap: race.lap, raceT: race.raceT, speed: Math.round(race.player.speed),
   x: race.player.x, rank: rankOf(race), boost: race.player.boostT, charge: race.player.charge, drift: race.player.drift,
   fps: loop.fps, running: loop.raf !== 0, steps: loop.steps, saveStatus: profile.status,
+  input: { ...race.input }, screen: document.body.dataset.screen,
+  work: { frames: work.count, p50: work.quantile(0.5), p95: work.quantile(0.95), max: work.quantile(1) },
 });
+/** Remet la mesure du travail par image à zéro (début d'une fenêtre de mesure). */
+w.__kdPerfReset = () => work.reset();
+if (STILL) {
+  /** Captures de référence : boucle arrêtée, une image figée et reproductible. */
+  w.__kdStill = (track: number, car: number, seconds: number) => {
+    stopLoop();
+    return stillFrame(track, car, seconds);
+  };
+}
 
 function boot(): void {
   attract();
