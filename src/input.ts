@@ -1,11 +1,13 @@
 /** Clavier, boutons tactiles, perte de focus. */
 import { race } from './app.ts';
 import type { Input } from './sim/types.ts';
+import { InputLatch } from './latch.ts';
 import { initAudio } from './audio/core.ts';
 import { resize } from './render/renderer.ts';
 import { view } from './render/view.ts';
 import { $ } from './ui/dom.ts';
-import { goSelect, isShown, pause, resume, startRace, toggleSetting } from './ui/screens.ts';
+import { arrowInMenu, focusedMenuButton, openScreen } from './ui/menukeys.ts';
+import { goBack, goSelect, isShown, pause, resume, startRace, toggleSetting } from './ui/screens.ts';
 
 const KEYS: Record<string, keyof Input> = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
@@ -13,21 +15,33 @@ const KEYS: Record<string, keyof Input> = {
   Space: 'drift', ShiftLeft: 'drift', ShiftRight: 'drift',
 };
 
+/** Appuis brefs gardés jusqu'au pas de simulation suivant (main.ts appelle latch.afterStep()). */
+export const latch = new InputLatch(race.input);
+
 function releaseAll(): void {
-  const inp = race.input;
-  inp.up = inp.down = inp.left = inp.right = inp.drift = false;
+  latch.clear();
   document.querySelectorAll('.tb.dn').forEach(b => b.classList.remove('dn'));
 }
 
+const isActivate = (code: string): boolean => code === 'Enter' || code === 'NumpadEnter' || code === 'Space';
+
 function onKeyDown(e: KeyboardEvent): void {
+  // Entrée et Espace sur un bouton de menu : c'est le bouton qui agit (une touche tenue ne le répète pas)
+  if (isActivate(e.code) && focusedMenuButton()) {
+    if (e.repeat) e.preventDefault();
+    return;
+  }
+  const menu = openScreen();
+  if (menu && arrowInMenu(e.key)) e.preventDefault();
   const k = KEYS[e.code];
   if (k) {
-    race.input[k] = true;
+    latch.press(k);
     e.preventDefault();
   }
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (race.phase === 'race' || race.phase === 'countdown') pause();
     else if (race.phase === 'pause') resume();
+    else if (e.code === 'Escape' && menu === 'sSelect') goBack();
   }
   if (e.code === 'KeyM') toggleSetting('music');
   if ((e.code === 'Enter' || e.code === 'Space') && race.phase === 'title') {
@@ -53,18 +67,18 @@ export function initInput(): void {
   addEventListener('keydown', onKeyDown);
   addEventListener('keyup', e => {
     const k = KEYS[e.code];
-    if (k) race.input[k] = false;
+    if (k) latch.release(k);
   });
   document.querySelectorAll<HTMLElement>('.tb').forEach(b => {
     const k = b.dataset.k as keyof Input;
     const on = (e: PointerEvent): void => {
       e.preventDefault();
-      race.input[k] = true;
+      latch.press(k);
       b.classList.add('dn');
       initAudio();
     };
     const off = (): void => {
-      race.input[k] = false;
+      latch.release(k);
       b.classList.remove('dn');
     };
     b.addEventListener('pointerdown', on);

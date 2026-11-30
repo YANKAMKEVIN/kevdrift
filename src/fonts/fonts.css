@@ -1,0 +1,23 @@
+/* Polices embarquées (licence SIL OFL 1.1, fichiers OFL-*.txt) : le jeu ne dépend d'aucun
+   serveur extérieur, marche hors ligne et s'affiche à l'identique partout (captures de référence). */
+@font-face {
+  font-family: 'Audiowide';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(./audiowide-latin-400-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(./chakra-petch-latin-500-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(./chakra-petch-latin-700-normal.woff2) format('woff2');
+}

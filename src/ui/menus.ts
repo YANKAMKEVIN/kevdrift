@@ -58,8 +58,17 @@ function carThumb(i: number): HTMLCanvasElement {
 const STAT_NAMES = ['Vitesse', 'Accélération', 'Maniabilité'];
 const SETTING_NAMES: Record<keyof Settings, string> = { music: 'Musique', sfx: 'Sons', shake: 'Secousses' };
 
+/** Carte qui a le focus (rangée et place), pour le lui rendre après reconstruction. */
+function focusedCard(): [string, number] | null {
+  const a = document.activeElement;
+  const row = a?.parentElement;
+  if (!a || !row || !row.classList.contains('row')) return null;
+  return [row.id, Array.prototype.indexOf.call(row.children, a) as number];
+}
+
 /** Reconstruit les cartes (après chaque choix) et le texte des réglages. */
 export function buildMenus(): void {
+  const keep = focusedCard();
   const tr = $('trackRow');
   tr.replaceChildren();
   TRACKS.forEach((t, i) => {
@@ -95,6 +104,8 @@ export function buildMenus(): void {
     cr.appendChild(b);
   });
   refreshSettings();
+  // au clavier, le focus reste sur la carte choisie au lieu de repartir au début de la page
+  if (keep) ($(keep[0]).children[keep[1]] as HTMLElement | undefined)?.focus({ preventScroll: true });
 }
 
 /** Texte des boutons de réglage (« Musique : oui »), partout où ils apparaissent. */

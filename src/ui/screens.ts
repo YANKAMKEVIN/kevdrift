@@ -12,6 +12,7 @@ import { sfx } from '../audio/sfx.ts';
 import { $ } from './dom.ts';
 import { buildMenus, buildTitleRecords, refreshSettings } from './menus.ts';
 import { buildProgressDots } from './hud.ts';
+import { focusScreen } from './menukeys.ts';
 
 const SCREENS = ['sTitle', 'sSelect', 'sPause', 'sResult'];
 
@@ -19,6 +20,7 @@ export function show(id: string | null): void {
   for (const s of SCREENS) $(s).classList.toggle('on', s === id);
   document.body.dataset.screen = id ?? 'race';
   if (id) document.body.classList.remove('boosting');
+  focusScreen(id);
 }
 
 export const isShown = (id: string): boolean => $(id).classList.contains('on');
@@ -71,6 +73,13 @@ export function resume(): void {
   sfx('click');
 }
 
+/** Grille de départ → écran titre (bouton Retour ou Échap). */
+export function goBack(): void {
+  sfx('click');
+  buildTitleRecords();
+  show('sTitle');
+}
+
 function quit(): void {
   $('hud').classList.remove('on');
   $('touch').classList.remove('on');
@@ -98,7 +107,7 @@ export function toggleSetting(k: keyof Settings): void {
 
 export function wireButtons(): void {
   $('bPlay').onclick = goSelect;
-  $('bBack').onclick = () => { sfx('click'); buildTitleRecords(); show('sTitle'); };
+  $('bBack').onclick = goBack;
   $('bStart').onclick = () => startRace();
   $('bResume').onclick = resume;
   $('bRestart').onclick = () => startRace();
