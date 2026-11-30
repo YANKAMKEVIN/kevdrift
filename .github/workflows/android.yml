@@ -95,6 +95,10 @@ jobs:
     needs: apk
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        gpu: [guest, swiftshader_indirect]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -120,13 +124,13 @@ jobs:
           cores: 4
           ram-size: 4096M
           disable-animations: true
-          emulator-options: -no-window -gpu guest -noaudio -no-boot-anim -camera-back none
-          script: npm run mobile:test -- kevdrift-debug.apk
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
+          script: KD_DIAG=1 npm run mobile:test -- kevdrift-debug.apk
       - name: Captures et journal
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: captures-android
+          name: captures-android-${{ matrix.gpu }}
           path: tests/e2e/out/
           retention-days: 7
 

@@ -89,6 +89,19 @@ try {
 
   const fps = await measureFps(page);
   check(fps >= MIN_FPS, `cadence en course : ${fps.toFixed(0)} images/s, résolution ${(await etat(page)).dpr} (minimum ${MIN_FPS} sur l'émulateur)`);
+  // DIAG TEMPORAIRE : où passe le temps d'une image sur l'émulateur ?
+  if (process.env.KD_DIAG) {
+    const variantes = { base: '', nobd: '.tb{backdrop-filter:none!important}', nots: '#hud *{text-shadow:none!important}', notouch: '#touch{display:none!important}', nohud: '#hud{display:none!important}', nocanvas: '#c{visibility:hidden!important}', rien: '#hud,#touch{display:none!important}#c{visibility:hidden!important}' };
+    for (const [nom, css] of Object.entries(variantes)) {
+      await page.evaluate((c) => { let s = document.getElementById('diagcss'); if (!s) { s = document.createElement('style'); s.id = 'diagcss'; document.head.append(s); } s.textContent = c; window.__kdPerfReset(); }, css);
+      await sleep(800);
+      await page.evaluate(() => window.__kdPerfReset());
+      const f = await measureFps(page);
+      const k = await etat(page);
+      console.log(`      DIAG ${nom.padEnd(9)} ${f.toFixed(1)} i/s, travail p50 ${k.work.p50.toFixed(1)} ms p95 ${k.work.p95.toFixed(1)} ms, dpr ${k.dpr}, état ${k.state}`);
+    }
+    await page.evaluate(() => document.getElementById('diagcss').remove());
+  }
 
   // Bouton retour en course : pause (l'appli ne se ferme pas) ; une deuxième fois : la course reprend.
   await retourVers(page, "retour en course : pause (l'appli ne se ferme pas)", enPause);
