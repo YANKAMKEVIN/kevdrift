@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { browserStorage, defaults, fromLegacy, isTime, KEY, load, migrate, parse, sanitize, save, SAVE_VERSION, STASH, v1ToV2, type Storage } from '../../src/platform/save.ts';
+import { browserStorage, defaults, fromLegacy, isTime, KEY, load, migrate, parse, sanitize, save, SAVE_VERSION, STASH, v1ToV2, v2ToV3, type Storage } from '../../src/platform/save.ts';
 import { TRACKS } from '../../src/sim/config.ts';
 
 /** Faux localStorage en mémoire. */
@@ -15,10 +15,11 @@ function mem(init: Record<string, string> = {}): Storage & { m: Map<string, stri
 const v1 = (o: object = {}) => JSON.stringify({ version: 1, track: 1, car: 2, music: false, best: [95.5, null, 140.25], ...o });
 
 describe('format', () => {
-  test('version 2 par défaut, un record vide par circuit', () => {
+  test('version 3 par défaut, un record vide par circuit, premier geste à guider', () => {
     const d = defaults();
     expect(d.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(2);
+    expect(SAVE_VERSION).toBe(3);
+    expect(d.guided).toBe(false);
     expect(Object.keys(d.records)).toEqual(TRACKS.map(t => t.id));
     expect(d.settings).toEqual({ music: true, sfx: true, shake: true });
     expect(sanitize(d as unknown as Record<string, unknown>).repaired).toBe(false);
@@ -45,21 +46,41 @@ describe('aller-retour', () => {
 });
 
 describe('migration', () => {
-  test('v1 -> v2 : numéros en identifiants, musique en réglage, records gardés', () => {
+  test('v1 -> v3 : numéros en identifiants, musique en réglage, records gardés', () => {
     const d = migrate(JSON.parse(v1()))!;
-    expect(d.version).toBe(2);
+    expect(d.version).toBe(3);
+    expect(d.guided).toBe(true);
     expect(d.track).toBe('dunes');
     expect(d.car).toBe('or');
     expect(sanitize(d).data.settings).toEqual({ music: false, sfx: true, shake: true });
     expect(sanitize(d).data.records).toEqual({ neon: { race: 95.5, lap: null }, dunes: { race: null, lap: null }, orbital: { race: 140.25, lap: null } });
   });
-  test('v1 relue depuis le stockage est réécrite en v2', () => {
+  test('v1 relue depuis le stockage est réécrite en v3', () => {
     const st = mem({ [KEY]: v1() });
     const l = load(st);
     expect(l.status).toBe('migrated');
-    expect(JSON.parse(st.getItem(KEY)!).version).toBe(2);
+    expect(JSON.parse(st.getItem(KEY)!).version).toBe(3);
     expect(l.data.records.orbital.race).toBe(140.25);
     expect(st.getItem(STASH)).toBeNull();
+  });
+  test('v2 -> v3 : un joueur qui a déjà un record n\'est plus guidé, un nouveau l\'est', () => {
+    const v2 = (records: object) => ({ version: 2, track: 'neon', car: 'rose', settings: { music: true, sfx: true, shake: true }, records });
+    expect(v2ToV3(v2({ neon: { race: null, lap: 41.5 } }))).toMatchObject({ version: 3, guided: true });
+    expect(v2ToV3(v2({ neon: { race: null, lap: null } }))).toMatchObject({ version: 3, guided: false });
+    expect(v2ToV3(v2({ neon: 'abîmé' }))).toMatchObject({ guided: false });
+    const st = mem({ [KEY]: JSON.stringify(v2({ dunes: { race: 120, lap: 40 } })) });
+    const l = load(st);
+    expect(l.status).toBe('migrated');
+    expect(l.data.guided).toBe(true);
+    expect(l.data.records.dunes).toEqual({ race: 120, lap: 40 });
+    expect(JSON.parse(st.getItem(KEY)!)).toMatchObject({ version: 3, guided: true });
+    expect(st.getItem(STASH)).toBeNull();
+  });
+  test('v3 : drapeau du premier geste abîmé remplacé, le reste gardé', () => {
+    const d = { ...defaults(), guided: 'oui' } as unknown as Record<string, unknown>;
+    const out = sanitize(d);
+    expect(out.repaired).toBe(true);
+    expect(out.data.guided).toBe(false);
   });
   test('v1 avec un record absurde : on garde les autres', () => {
     const d = sanitize(v1ToV2(JSON.parse(v1({ best: [-1, 99, 'x'] })))).data;

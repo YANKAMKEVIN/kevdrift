@@ -44,7 +44,7 @@ try {
   check(rows === 6, `tableau des résultats : temps total, meilleur tour, 3 tours, machine (${rows} lignes)`);
   check((await page.locator('#rRec').innerText()).includes('Nouveau record'), 'nouveau record annoncé');
   let d = await save();
-  check(d?.version === 2, 'sauvegarde écrite, version 2');
+  check(d?.version === 3, 'sauvegarde écrite, version 3');
   check(d?.track === 'dunes' && d?.car === 'or', 'circuit et voiture sauvegardés');
   const rec = d?.records?.dunes;
   check(typeof rec?.race === 'number' && rec.race > 30, `record de course sur Dunes de Chrome (${rec?.race?.toFixed?.(2)} s)`);
@@ -101,7 +101,7 @@ try {
   await page.reload();
   await page.click('#bPlay');
   check((await page.locator('#trackRow .card').nth(1).innerText()).includes('1:39.25'), 'sauvegarde version 1 migrée (record gardé)');
-  check((await save())?.version === 2, 'sauvegarde version 1 réécrite en version 2');
+  check((await save())?.version === 3, 'sauvegarde version 1 réécrite en version 3');
 
   await page.evaluate(k => localStorage.setItem(k, '{abîmée'), KEY);
   await page.reload();
