@@ -9,6 +9,13 @@ Jeu de course arcade rétro-futuriste, jouable directement dans le navigateur (o
 - **Drift** : maintiens le drift dans un virage puis relâche pour un turbo bleu, rose ou or. Des plaques turbo jalonnent les lignes droites.
 - **Musique synthwave et bruitages** générés en direct par le jeu (aucun fichier audio).
 
+## Premiers pas et résultats (grille top 10, version 1.5.0)
+- **Accueil** : un seul gros bouton **JOUER**, sous le pouce (centré à 75 % de la hauteur, au moins 240 × 52 px), une consigne d'une ligne ; records et version en petit.
+- **Deux touchers avant de rouler** : JOUER, puis DÉMARRER sur la grille de départ.
+- **Première course guidée** : après le GO, une main fantôme désigne ◀ ou ▶ (← ou → au clavier) selon le prochain virage ; la cible est éclairée, le reste assombri, et les touchers passent à travers la main. Au premier coup de volant, elle s'efface et ne revient plus (drapeau `guided` de la sauvegarde). Logique pure dans `src/coach/guide.ts`, affichage dans `src/ui/coach.ts`.
+- **Résultats** : huit titres de victoire qui changent d'une course à l'autre, une phrase qui nomme la performance (ou dit pourquoi le podium a échappé), puis la prochaine récompense ; les éléments arrivent en file toutes les 0,3 s (d'un coup en mouvement réduit), les boutons sont utilisables tout de suite. Hors du podium, « Rejouer » devient le gros bouton. Logique pure dans `src/coach/praise.ts`.
+- **Couleurs** : une seule couleur d'action (dégradé rose-violet assombri, texte blanc à 5:1 au moins) ; le niveau de drift est aussi écrit en chevrons (›, ››, ›››) et le choix de circuit ou de machine porte une coche, jamais la couleur seule.
+
 ## Visuels
 L'affiche de l'écran titre, le panorama de chaque circuit et les bolides (les trois machines et le bolide des rivaux, repeint à la couleur de chacun) sont peints avec Codex (`public/art/`, WebP). Les prompts sont dans `tools/art/prompts.json` ; `tools/art/generer.sh` les génère et `tools/art/finir.py` recadre, raccorde les panoramas, détoure et exporte. Le jeu reste jouable si une image manque : le dessin procédural d'origine prend le relais (`src/render/art.ts`).
 
@@ -49,23 +56,25 @@ TypeScript strict, construit par Vite, sans dépendance à l'exécution ; rendu 
 | `src/platform/` | Sauvegarde versionnée (`save.ts`), profil du joueur (`profile.ts`), paramètres d'adresse (`params.ts`) |
 | `src/render/` | Vue et densité de pixels (`view.ts`), route (`road.ts`), ciel (`background.ts`), décor et voitures (`cars.ts`), particules, images dessinées et peintes |
 | `src/audio/` | Web Audio : bus et voix (`core.ts`), musique (`music.ts`), bruitages et moteur (`sfx.ts`) |
-| `src/ui/` | Écrans (`screens.ts`), grille de départ (`menus.ts`), tableau de bord (`hud.ts`), annonces et résultats (`feedback.ts`) |
+| `src/coach/` | Pur : premier geste guidé (`guide.ts`), titres, phrase et prochaine récompense des résultats (`praise.ts`) |
+| `src/ui/` | Écrans (`screens.ts`), grille de départ (`menus.ts`), tableau de bord (`hud.ts`), main fantôme (`coach.ts`), annonces et résultats (`feedback.ts`) |
 | `src/main.ts` | Démarrage, boucle à pas fixe, pause quand l'onglet est caché |
 
 Mobile : densité de pixels plafonnée à 1,5 et budget de 2,4 millions de pixels, moins de segments dessinés sur petit écran, aucune allocation par image pendant la course (projection dans des tableaux typés, particules réutilisées), boucle et son arrêtés quand l'onglet est caché, boutons tactiles et accélération automatique au premier toucher.
 
 ## Sauvegarde
-Circuit et machine choisis, réglages, et pour chaque circuit le record de course et le meilleur tour sont gardés dans le navigateur (`localStorage`, clé `kevdrift.sauvegarde`, format version 2, `src/platform/save.ts`). Toute modification du format ajoute une étape à `migrate()` : la version 1 (jeu 1.1.0) et les toutes premières clés séparées (`kevdrift.best0`…) sont reprises automatiquement. Un champ abîmé est remplacé par sa valeur par défaut sans perdre le reste ; une sauvegarde illisible ou venant d'une version plus récente est mise de côté sous `kevdrift.sauvegarde.abimee`, jamais écrasée en silence. Sans `localStorage` (navigation privée stricte), le jeu marche, simplement sans mémoire.
+Circuit et machine choisis, réglages, premier geste guidé fait ou non, et pour chaque circuit le record de course et le meilleur tour sont gardés dans le navigateur (`localStorage`, clé `kevdrift.sauvegarde`, format version 3, `src/platform/save.ts`). Toute modification du format ajoute une étape à `migrate()` : la version 2 (jeu 1.4) reçoit le drapeau `guided` (vrai si un record existe déjà : ce joueur sait piloter), la version 1 (jeu 1.1.0) et les toutes premières clés séparées (`kevdrift.best0`…) sont reprises automatiquement. Un champ abîmé est remplacé par sa valeur par défaut sans perdre le reste ; une sauvegarde illisible ou venant d'une version plus récente est mise de côté sous `kevdrift.sauvegarde.abimee`, jamais écrasée en silence. Sans `localStorage` (navigation privée stricte), le jeu marche, simplement sans mémoire.
 
 ## Tests
 ```bash
 npm run typecheck     # TypeScript strict
-npm test              # Vitest : physique, drift, plaques, collisions, IA, tours, sauvegarde, robot, appuis brefs, menus, appli Android… (216 tests)
+npm test              # Vitest : physique, drift, plaques, collisions, IA, tours, sauvegarde, robot, appuis brefs, menus, guide, résultats, palette, appli Android… (239 tests)
 npm run bot           # robot sans navigateur : 9 courses complètes (3 circuits × 3 machines)
 npm run build         # puis, sur le jeu construit :
 npm run smoke         # fumée : ordinateur, iPhone SE (debout et couché), Pixel 7 couché ; travail par image mesuré
 npm run partie        # parcours complet piloté par le robot : course, records, pause, réglages, rechargement, onglet caché, anciennes sauvegardes
 npm run clavier       # le jeu entier au clavier : menus, flèches, Échap, pause, résultats, appuis brefs (36 vérifications)
+npm run grille        # grille top 10 au doigt (412 × 915 et 360 × 640) : bouton d'accueil, 2 touchers, main fantôme et premier geste en moins de 10 s, contrastes, cibles, résultats en file
 npm run captures      # captures de référence du canvas (tests/e2e/captures/), comparées pixel par pixel
 npm run check         # tout, dans l'ordre de la CI
 ```
