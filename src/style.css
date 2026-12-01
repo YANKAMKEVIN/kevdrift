@@ -3,7 +3,7 @@
    PICTURE: la route elle-même, plein écran, qui file vers un soleil rayé
    COLOUR and TYPE: nuit violette, rose néon, cyan, or pour les boosts ; Audiowide + Chakra Petch
    LAYOUT: jeu plein écran, HUD dans les coins, menus en panneaux centrés */
-:root{color-scheme:dark;--pink:#ff2bd6;--cyan:#19f0ff;--gold:#ffd23f;--ink:#f4ecff;--mute:#a99bd1;--panel:rgba(14,6,32,.82)}
+:root{color-scheme:dark;--act1:#cc11a0;--act2:#7a1fff;--pink:#ff2bd6;--cyan:#19f0ff;--gold:#ffd23f;--ink:#f4ecff;--mute:#a99bd1;--panel:rgba(14,6,32,.82)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;background:#05010f;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 body{color:var(--ink);font:16px/1.4 'Chakra Petch',system-ui,sans-serif}
@@ -20,10 +20,11 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
 @media(max-height:760px),(max-width:640px){.panel .card canvas{height:64px;object-fit:cover}.foot{position:sticky;bottom:-16px;background:#0e0620;box-shadow:0 -14px 14px -4px #0e0620;padding:10px 0;margin-bottom:-10px;z-index:1}.panel h3{margin:10px 0 8px}.card{padding:9px}}
 .logo{font:clamp(48px,11vw,124px)/1 Audiowide,sans-serif;letter-spacing:.02em;margin:0;background:linear-gradient(180deg,#fff 0%,#ffe1fb 38%,#ff5ce1 50%,#7a1fff 51%,#19f0ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(255,43,214,.55)) drop-shadow(0 4px 0 #2a0845);transform:skewX(-8deg);text-align:center}
 .tag{font:700 clamp(14px,2.4vw,20px) 'Chakra Petch';color:var(--cyan);letter-spacing:.32em;text-transform:uppercase;margin:10px 0 34px;text-shadow:0 0 12px rgba(25,240,255,.7);text-align:center}
-.big{background:linear-gradient(90deg,#ff2bd6,#7a1fff);border:0;border-radius:4px;padding:16px 44px;font:24px Audiowide,sans-serif;letter-spacing:.06em;box-shadow:0 0 24px rgba(255,43,214,.6),inset 0 -4px 0 rgba(0,0,0,.25);transform:skewX(-10deg);transition:transform .12s,box-shadow .12s;min-height:44px}
+.big{color:#fff;text-shadow:0 1px 0 #3a0636,0 0 2px #3a0636;background:linear-gradient(90deg,var(--act1),var(--act2));border:0;border-radius:4px;padding:16px 44px;font:24px Audiowide,sans-serif;letter-spacing:.06em;box-shadow:0 0 24px rgba(255,43,214,.6),inset 0 -4px 0 rgba(0,0,0,.25);transform:skewX(-10deg);transition:transform .12s,box-shadow .12s;min-height:44px}
 .big:hover{transform:skewX(-10deg) scale(1.05);box-shadow:0 0 38px rgba(255,43,214,.9)}
-.blink{animation:blink 1.4s infinite}
-@keyframes blink{50%{opacity:.35}}
+.blink{animation:glow 1.4s ease-in-out infinite}
+/* pulsation par la lueur, jamais par l'opacité : le texte du bouton garde tout son contraste */
+@keyframes glow{50%{box-shadow:0 0 44px rgba(255,43,214,.95),inset 0 -4px 0 rgba(0,0,0,.25)}}
 .hint{color:var(--mute);font-size:14px;margin-top:22px;text-align:center;max-width:560px}
 .hint b{color:var(--ink)}
 .panel{background:var(--panel);border:1px solid rgba(255,43,214,.35);box-shadow:0 0 40px rgba(122,31,255,.35);border-radius:10px;padding:clamp(16px,3vw,28px);width:min(980px,100%);backdrop-filter:blur(6px)}
@@ -96,7 +97,7 @@ body.touch .tr{top:max(12px,env(safe-area-inset-top))}
 .rec{color:var(--gold);font-weight:700;margin-top:10px;min-height:22px}
 .toggles{display:flex;gap:8px;flex-wrap:wrap}
 
-#ver{margin-top:10px;font-size:12px;opacity:.55;letter-spacing:.08em}
+#ver{margin-top:10px;font-size:12px;letter-spacing:.08em}
 
 /* Affiche peinte (Codex) derrière l'écran titre */
 #sTitle{background:linear-gradient(#05010f99,#05010fcc 70%,#05010fee),url('/art/titre.webp') center/cover no-repeat}
@@ -122,3 +123,48 @@ body.noshake .boostfx{display:none}
 .natif .scan{mix-blend-mode:normal;opacity:.6}
 /* Appli Android qui peine (qualité automatique au palier léger) : pas de trame ni de halo plein écran. */
 .lite .scan,.lite .boostfx{display:none}
+
+/* Écran titre (grille top 10) : logo en haut, un seul gros bouton sous le pouce (centré à 75 % de la
+   hauteur), une consigne d'une ligne dessous ; records et version en petit. */
+#sTitle{justify-content:flex-start;padding-top:max(9vh,env(safe-area-inset-top))}
+#sTitle::before,#sTitle::after{display:none}
+#bPlay{position:absolute;left:50%;top:calc(75% - 30px);height:60px;min-width:min(280px,calc(100% - 48px));padding:0 44px;transform:translateX(-50%) skewX(-10deg)}
+#bPlay:hover{transform:translateX(-50%) skewX(-10deg) scale(1.05)}
+#sTitle .hint{position:absolute;left:16px;right:16px;top:calc(75% + 44px);margin:0 auto;font-size:14px}
+#sTitle .ver{position:absolute;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));text-align:center;margin:0}
+#ver{color:var(--mute)}
+@media(max-height:500px){#sTitle{padding-top:max(14px,env(safe-area-inset-top))}#sTitle .tag{margin-bottom:12px}#sTitle .titlerec{margin-top:8px}#sTitle .hint{display:none}}
+
+/* Machine ou circuit choisi : la couleur du cadre ne suffit pas, une coche le dit aussi. */
+.card .n{display:flex;align-items:center;gap:8px}
+.card.sel .n::after{content:'✓';margin-left:auto;font:700 18px 'Chakra Petch';color:var(--cyan)}
+
+/* Niveau de drift : la couleur de la jauge est doublée par des chevrons (›, ››, ›››). */
+.dlvl{display:inline-block;min-width:2.4em;text-align:left;color:var(--ink);letter-spacing:0}
+
+/* Premier geste guidé : voile percé autour de la cible, consigne, main fantôme. Aucun toucher n'est pris. */
+#guide{position:fixed;inset:0;pointer-events:none;z-index:5}
+#guide *{pointer-events:none}
+.gveil{position:absolute;inset:0;background:radial-gradient(circle at var(--gx) var(--gy),transparent 0 var(--gr),rgba(5,1,15,.62) calc(var(--gr) + 18px))}
+.gbub{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);max-width:calc(100% - 32px);background:#0e0620;border:1px solid rgba(25,240,255,.55);border-radius:10px;padding:10px 16px;font:700 18px/1.3 'Chakra Petch',sans-serif;color:var(--ink);text-align:center;box-shadow:0 0 24px rgba(25,240,255,.35);animation:gin .4s cubic-bezier(.2,1.5,.4,1) backwards}
+.gbub kbd{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:38px;margin-left:4px;padding:0 6px;border:2px solid #fff;border-radius:6px;background:#1a0838;font:700 20px 'Chakra Petch',sans-serif;color:#fff;vertical-align:middle}
+.ghand{position:absolute;width:88px;height:88px;transform:rotate(var(--rot,180deg));filter:drop-shadow(0 4px 8px rgba(0,0,0,.65));animation:hin .4s cubic-bezier(.2,1.5,.4,1) backwards}
+.ghand svg{display:block;animation:tap 1s ease-in-out infinite}
+.ghand path{fill:#fff;stroke:#0e0620;stroke-width:2.5;stroke-linejoin:round}
+.tb.lit{border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.85),0 0 28px var(--cyan)}
+@keyframes gin{from{opacity:0;scale:.7}}
+@keyframes hin{from{opacity:0;scale:.5}}
+/* main tournée vers le bas : translateY positif la remonte, 0 pose le doigt sur la cible */
+@keyframes tap{0%,100%{transform:translateY(14px)}50%{transform:translateY(0)}}
+
+/* Résultats : les éléments arrivent en file, un toutes les 0,3 s ; la prochaine récompense en dernier.
+   Les boutons, eux, sont là tout de suite : la célébration ne bloque jamais la main. */
+.res .q{animation:qin .42s cubic-bezier(.2,1.4,.4,1) backwards;animation-delay:calc(var(--i) * .3s)}
+@keyframes qin{from{opacity:0;transform:translateY(14px) scale(.94)}}
+.res .perf{margin:0 auto 12px;max-width:420px;font-size:16px;color:var(--ink)}
+.res .next{margin-top:10px;font-weight:700;color:var(--cyan)}
+.res .next::before{content:'➜ '}
+#sResult .foot .big{padding:12px 28px;font-size:18px}
+#sResult.fail table tr:nth-child(n+3){display:none}
+
+@media (prefers-reduced-motion:reduce){.res .q{animation-delay:0s;animation-duration:.01s}.ghand,.ghand svg,.gbub{animation:none}}

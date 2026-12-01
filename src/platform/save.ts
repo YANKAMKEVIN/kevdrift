@@ -16,7 +16,7 @@ import { CARS, TRACKS } from '../sim/config.ts';
 
 export const KEY = 'kevdrift.sauvegarde';
 export const STASH = KEY + '.abimee';
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 const LEGACY = 'kevdrift.';
 const LEGACY_KEYS = ['track', 'car', 'music', ...TRACKS.map((_, i) => 'best' + i)];
 
@@ -45,6 +45,8 @@ export interface SaveData {
   settings: Settings;
   /** Records par identifiant de circuit : l'ordre des circuits peut changer sans rien perdre. */
   records: Record<string, TrackRecord>;
+  /** Premier geste guidé fait (la main fantôme de la première course ne revient plus). */
+  guided: boolean;
 }
 
 /** Version 1 (jeu 1.1.0) : numéros de circuit et de voiture, un seul record par circuit. */
@@ -76,7 +78,7 @@ export function defaultSettings(): Settings {
 export function defaults(): SaveData {
   const records: Record<string, TrackRecord> = {};
   for (const t of TRACKS) records[t.id] = { race: null, lap: null };
-  return { version: SAVE_VERSION, track: TRACKS[0].id, car: CARS[0].id, settings: defaultSettings(), records };
+  return { version: SAVE_VERSION, track: TRACKS[0].id, car: CARS[0].id, settings: defaultSettings(), records, guided: false };
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -103,6 +105,13 @@ export function v1ToV2(d: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
+/** v2 -> v3 : drapeau du premier geste guidé ; un joueur qui a déjà un record sait piloter. */
+export function v2ToV3(d: Record<string, unknown>): Record<string, unknown> {
+  const recs = isObj(d.records) ? Object.values(d.records) : [];
+  const raced = recs.some(r => isObj(r) && (isTime(r.race) || isTime(r.lap)));
+  return { ...d, version: 3, guided: raced };
+}
+
 /** Amène une sauvegarde lue à la version courante ; null si ce n'est pas une sauvegarde ou si elle vient du futur. */
 export function migrate(raw: unknown): Record<string, unknown> | null {
   if (!isObj(raw)) return null;
@@ -110,7 +119,8 @@ export function migrate(raw: unknown): Record<string, unknown> | null {
   if (!Number.isInteger(v) || (v as number) < 1 || (v as number) > SAVE_VERSION) return null;
   let d: Record<string, unknown> = structuredClone(raw);
   if (d.version === 1) d = v1ToV2(d);
-  // Étapes futures : if (d.version === 2) d = v2ToV3(d);
+  if (d.version === 2) d = v2ToV3(d);
+  // Étapes futures : if (d.version === 3) d = v3ToV4(d);
   return d;
 }
 
@@ -128,6 +138,7 @@ export function sanitize(d: Record<string, unknown>): { data: SaveData; repaired
   if (!isObj(d.settings) || !isObj(d.records)) repaired = true;
   const s = isObj(d.settings) ? d.settings : {};
   for (const k of ['music', 'sfx', 'shake'] as const) out.settings[k] = fix(typeof s[k] === 'boolean', s[k], out.settings[k]);
+  out.guided = fix(typeof d.guided === 'boolean', d.guided, out.guided);
   const recs = isObj(d.records) ? d.records : {};
   for (const t of TRACKS) {
     const r = recs[t.id];
@@ -165,7 +176,7 @@ export function fromLegacy(st: Storage): SaveData | null {
     music: typeof vals.music === 'boolean' ? vals.music : true,
     best: TRACKS.map((_, i) => (isTime(vals['best' + i]) ? vals['best' + i] : null)),
   };
-  return sanitize(v1ToV2(v1)).data;
+  return sanitize(v2ToV3(v1ToV2(v1))).data;
 }
 
 /** Met de côté un texte illisible (sans jamais planter). */

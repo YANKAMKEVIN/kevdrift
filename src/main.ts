@@ -20,6 +20,7 @@ import { initInput, latch, releaseAll } from './input.ts';
 import { $ } from './ui/dom.ts';
 import { wireEvents } from './ui/feedback.ts';
 import { hud, initHud } from './ui/hud.ts';
+import { coach, coachSide, initCoach } from './ui/coach.ts';
 import { applySettings, attract, goBack, pause, resume, startRace, wireButtons } from './ui/screens.ts';
 import { initNatif, isNative } from './native/natif.ts';
 import { buildTitleRecords } from './ui/menus.ts';
@@ -45,15 +46,19 @@ function frame(now: number): void {
   loop.frames++;
   loop.ft += dt;
   if (loop.ft > 1) { loop.fps = loop.frames; loop.frames = 0; loop.ft = 0; }
+  // un toucher plus bref qu'une image n'est vu que pendant un pas : on le note avant de le relâcher
+  let steered = race.input.left || race.input.right;
   while (loop.acc >= STEP) {
     update(race, STEP);
     stepParticles(race, STEP);
+    if (race.input.left || race.input.right) steered = true;
     latch.afterStep();
     loop.acc -= STEP;
     loop.steps++;
   }
   render(race);
   hud();
+  coach(steered);
   if (audio.AC) engineUpdate();
   work.add(performance.now() - t0);
   loop.raf = requestAnimationFrame(frame);
@@ -92,7 +97,7 @@ w.__kd = () => ({
   state: race.phase, pos: race.pos, lap: race.lap, raceT: race.raceT, speed: Math.round(race.player.speed),
   x: race.player.x, rank: rankOf(race), boost: race.player.boostT, charge: race.player.charge, drift: race.player.drift,
   fps: loop.fps, dpr: view.DPR, running: loop.raf !== 0, steps: loop.steps, saveStatus: profile.status,
-  input: { ...race.input }, screen: document.body.dataset.screen,
+  input: { ...race.input }, screen: document.body.dataset.screen, guide: coachSide(), guided: profile.guided,
   work: { frames: work.count, p50: work.quantile(0.5), p95: work.quantile(0.95), max: work.quantile(1) },
 });
 /** Remet la mesure du travail par image à zéro (début d'une fenêtre de mesure). */
@@ -141,6 +146,7 @@ wireEvents();
 wireButtons();
 initInput();
 initHud();
+initCoach();
 applySettings();
 buildRivalImgs();
 $('ver').textContent = 'v' + VERSION;

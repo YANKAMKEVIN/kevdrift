@@ -20,7 +20,7 @@
   <button id="pauseBtn" aria-label="Pause">❚❚</button>
   <div class="tr"><div class="time" id="hTime">0:00.00</div><div class="sub" id="hLapT">Tour 0:00.00</div><div class="sub" id="hBest">Meilleur tour —</div></div>
   <div class="speedo"><div class="kmh" id="hKmh">0<small>KM/H</small></div><div class="gauge" id="hGauge"></div>
-    <div class="drift">DRIFT <div class="dbar"><i id="hDrift"></i></div></div></div>
+    <div class="drift">DRIFT <span class="dlvl" id="hLvl"></span><div class="dbar"><i id="hDrift"></i></div></div></div>
 </div>
 <div id="msg"></div>
 <div id="toast"></div>
@@ -32,11 +32,17 @@
   <div class="tb" id="tB" data-k="down">FREIN</div>
 </div>
 
+<div id="guide" hidden>
+  <div class="gveil"></div>
+  <div class="gbub" aria-live="polite"><span id="gTxt"></span><kbd id="gKey"></kbd></div>
+  <div class="ghand" id="gHand"><svg viewBox="0 0 64 64" width="88" height="88" aria-hidden="true"><path d=""/></svg></div>
+</div>
+
 <section class="screen on" id="sTitle">
   <h1 class="logo">KEVDRIFT</h1>
   <div class="tag">Néon Overdrive</div>
   <button class="big blink" id="bPlay">JOUER</button>
-  <div class="hint" id="titleHint"><b>Flèches</b> ou <b>ZQSD/WASD</b> pour piloter · <b>Espace</b> pour drifter · <b>Échap</b> pause<br>Drifte longtemps dans les virages, relâche au bon moment : turbo bleu, rose, puis or.</div>
+  <div class="hint" id="titleHint"><b>Flèches</b> pour piloter · <b>Espace</b> pour drifter · <b>Échap</b> pause</div>
   <div class="titlerec" id="titleRec"></div>
   <div class="ver" id="ver"></div>
 </section>
@@ -73,14 +79,16 @@
 
 <section class="screen" id="sResult">
   <div class="panel res" style="width:min(520px,100%)">
-    <div class="place" id="rPlace">1er</div>
-    <div class="verdict" id="rVerdict">VICTOIRE</div>
-    <table><tbody id="rTable"></tbody></table>
-    <div class="rec" id="rRec"></div>
+    <div class="place q" id="rPlace" style="--i:0">1er</div>
+    <h2 class="verdict q" id="rVerdict" style="--i:1">VICTOIRE</h2>
+    <p class="perf q" id="rPerf" style="--i:2"></p>
+    <table class="q" style="--i:3"><tbody id="rTable"></tbody></table>
+    <div class="rec q" id="rRec" style="--i:4"></div>
+    <div class="next q" id="rNext" style="--i:5"></div>
     <div class="foot" style="justify-content:center">
       <button class="ghost" id="bMenu">Menu</button>
       <button class="ghost" id="bAgain">Rejouer</button>
-      <button class="big" id="bNext" style="padding:12px 28px;font-size:18px">CIRCUIT SUIVANT</button>
+      <button class="big" id="bNext">CIRCUIT SUIVANT</button>
     </div>
   </div>
 </section>

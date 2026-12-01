@@ -118,7 +118,8 @@ try {
   });
   check(tap[0] === true && tap[1] === false, `toucher bref sur DRIFT : gardé jusqu'au pas suivant (${tap})`);
 
-  // résultats : focus sur CIRCUIT SUIVANT ; Espace tenu depuis la course ne le déclenche pas en le lâchant
+  // résultats : focus sur le bouton principal (CIRCUIT SUIVANT sur le podium, Rejouer hors du podium, depuis 1.5.0) ;
+  // Espace tenu depuis la course ne le déclenche pas en le lâchant
   await page.goto(`${env.base}/index.html?robot&turbo=8`);
   await page.waitForFunction(() => typeof window.__kd === 'function' && window.__kd().running);
   await press('Enter');
@@ -126,14 +127,20 @@ try {
   await page.waitForFunction(() => window.__kd().state === 'race', null, { timeout: 15000 });
   await page.keyboard.down('Space');
   await page.waitForSelector('#sResult.on', { timeout: 120000 });
-  check(await focus() === 'bNext', `résultats : focus sur CIRCUIT SUIVANT (${await focus()})`);
+  const rank = (await page.locator('#rPlace').innerText()).trim();
+  const fail = parseInt(rank, 10) > 3;
+  const main = fail ? 'bAgain' : 'bNext';
+  check(await focus() === main, `résultats (${rank}) : focus sur ${fail ? 'Rejouer, le gros bouton d\'un échec' : 'CIRCUIT SUIVANT'} (${await focus()})`);
   await sleep(200);
   await page.keyboard.up('Space');
   await sleep(300);
   check(await shown('sResult'), 'Espace tenu pendant l\'arrivée puis lâché : les résultats restent affichés');
   await press('ArrowLeft');
-  check(await focus() === 'bAgain', `résultats : ← va sur « Rejouer » (${await focus()})`);
+  const before = fail ? 'bMenu' : 'bAgain';
+  check(await focus() === before, `résultats : ← va sur « ${fail ? 'Menu' : 'Rejouer'} » (${await focus()})`);
   await press('ArrowRight');
+  check(await focus() === main, `résultats : → revient au bouton principal (${await focus()})`);
+  if (fail) await press('ArrowRight');
   await page.screenshot({ path: `${SHOTS}/clavier-2-resultats.png` });
   const track = (await page.evaluate(() => JSON.parse(localStorage.getItem('kevdrift.sauvegarde')))).track;
   await press('Enter', 300);

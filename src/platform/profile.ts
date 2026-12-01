@@ -53,6 +53,18 @@ export class Profile {
     this.persist();
   }
 
+  /** Le premier geste guidé a déjà été fait sur cet appareil. */
+  get guided(): boolean {
+    return this.data.guided;
+  }
+
+  /** Premier geste fait : la main fantôme ne reviendra plus. */
+  markGuided(): void {
+    if (this.data.guided) return;
+    this.data.guided = true;
+    this.persist();
+  }
+
   bestRace(ti: number): number | null {
     return this.data.records[TRACKS[ti].id]?.race ?? null;
   }

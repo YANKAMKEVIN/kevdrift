@@ -2,6 +2,7 @@
 import { events, profile, race } from '../app.ts';
 import { CARS, TRACKS } from '../sim/config.ts';
 import { fmt } from '../sim/util.ts';
+import { isFail, nextReward, performanceLine, placeLabel, resultTitle, type RaceSummary } from '../coach/praise.ts';
 import { sfx } from '../audio/sfx.ts';
 import { $, el } from './dom.ts';
 import { show } from './screens.ts';
@@ -38,15 +39,26 @@ function flash(a: number): void {
   });
 }
 
-function verdict(rank: number): string {
-  return rank === 1 ? 'VICTOIRE ÉCLATANTE' : rank <= 3 ? 'SUR LE PODIUM' : rank <= 5 ? 'PAS MAL, ENCORE UN EFFORT' : 'LA REVANCHE T’ATTEND';
+/** Échec (hors du podium) : « Rejouer » devient le gros bouton, relance en un toucher. */
+function setMainButton(fail: boolean): void {
+  $('bAgain').className = fail ? 'big' : 'ghost';
+  $('bNext').className = fail ? 'ghost' : 'big';
+  $('sResult').dataset.main = fail ? 'bAgain' : 'bNext';
+  $('sResult').classList.toggle('fail', fail);
 }
 
 function showResults(): void {
   const P = race.player;
   const rank = P.finalRank || 8;
-  $('rPlace').textContent = rank + (rank === 1 ? 'er' : 'e');
-  $('rVerdict').textContent = verdict(rank);
+  const ti = race.course.index;
+  const sum: RaceSummary = {
+    rank, total: P.finalT, laps: race.lapTimes, track: ti, record: lastOutcome, bestRace: profile.bestRace(ti),
+  };
+  $('rPlace').textContent = placeLabel(rank);
+  $('rVerdict').textContent = resultTitle(sum);
+  $('rPerf').textContent = performanceLine(sum);
+  $('rNext').textContent = nextReward(sum);
+  setMainButton(isFail(sum));
   const rows: [string, string][] = [
     ['Temps total', fmt(P.finalT)],
     ['Meilleur tour', fmt(race.bestLap)],
@@ -60,7 +72,7 @@ function showResults(): void {
     tr.append(el('td', '', a), el('td', '', b));
     tb.appendChild(tr);
   }
-  const name = TRACKS[race.course.index].name;
+  const name = TRACKS[ti].name;
   const lines: string[] = [];
   if (lastOutcome.race) lines.push('★ Nouveau record sur ' + name + ' !');
   if (lastOutcome.lap) lines.push('★ Meilleur tour du circuit : ' + fmt(race.bestLap));

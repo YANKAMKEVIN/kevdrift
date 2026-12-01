@@ -53,6 +53,9 @@ function onKeyDown(e: KeyboardEvent): void {
   }
 }
 
+/** Consigne de l'écran titre pour un écran tactile. */
+const TOUCH_HINT = '<b>◀ ▶</b> pour tourner · <b>DRIFT</b> dans les virages';
+
 /** Passe en mode tactile au premier toucher : boutons à l'écran, accélération automatique. */
 function enterTouchMode(): void {
   if (view.touchMode) return;
@@ -60,10 +63,12 @@ function enterTouchMode(): void {
   race.autoThrottle = true;
   document.body.classList.add('touch');
   resize();
-  $('titleHint').innerHTML = 'Boutons <b>◀ ▶</b> pour tourner · <b>DRIFT</b> à maintenir dans les virages · l’accélération est automatique';
+  $('titleHint').innerHTML = TOUCH_HINT;
 }
 
 export function initInput(): void {
+  // téléphone : la consigne tactile dès l'accueil, avant même le premier toucher
+  if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) $('titleHint').innerHTML = TOUCH_HINT;
   addEventListener('keydown', onKeyDown);
   addEventListener('keyup', e => {
     const k = KEYS[e.code];
