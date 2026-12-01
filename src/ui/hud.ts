@@ -7,6 +7,8 @@ import { fmt, wrap } from '../sim/util.ts';
 import { $, el } from './dom.ts';
 
 const GAUGE_N = 16;
+/** Niveau du drift écrit en chevrons : la couleur de la jauge n'est jamais seule à le dire. */
+const LVL_MARKS = ['', '›', '››', '›››'];
 const cache = new Map<string, string>();
 let gaugeCells: HTMLElement[] = [];
 const gaugeCols: string[] = [];
@@ -65,6 +67,7 @@ export function hud(): void {
   const ch = P.drift ? P.charge : 0, lvl = driftLevel(ch);
   const w = Math.min(100, (ch / DRIFT[2]) * 100).toFixed(1) + '%';
   const col = lvl ? BOOSTC[lvl] : '#8a7ab8';
+  setT('hLvl', LVL_MARKS[lvl] ?? '');
   if (driftBar && (w !== lastDriftW || col !== lastDriftC)) {
     driftBar.style.width = w;
     driftBar.style.background = col;

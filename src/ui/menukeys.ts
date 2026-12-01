@@ -7,6 +7,11 @@ import { $ } from './dom.ts';
 /** Bouton qui prend le focus à l'ouverture de chaque écran. */
 const MAIN: Record<string, string> = { sTitle: 'bPlay', sSelect: 'bStart', sPause: 'bResume', sResult: 'bNext' };
 
+/** Bouton principal d'un écran : celui de MAIN, sauf si l'écran en désigne un autre (data-main, résultats d'un échec). */
+function mainOf(id: string): string | undefined {
+  return $(id).dataset.main ?? MAIN[id];
+}
+
 /** Écran ouvert (null pendant la course). */
 export function openScreen(): string | null {
   const s = document.body.dataset.screen;
@@ -20,7 +25,7 @@ export function focusScreen(id: string | null): void {
     if (a instanceof HTMLElement) a.blur();
     return;
   }
-  const b = MAIN[id];
+  const b = mainOf(id);
   if (b) $(b).focus({ preventScroll: true });
 }
 
@@ -63,7 +68,8 @@ export function arrowInMenu(key: string): boolean {
   const list = visibleButtons(screen);
   const a = document.activeElement;
   const cur = a instanceof HTMLButtonElement && list.includes(a) ? a : null;
-  const next = cur ? arrowTarget(list, cur, key) : ($(MAIN[id]) as HTMLButtonElement | null) ?? list[0];
+  const main = mainOf(id);
+  const next = cur ? arrowTarget(list, cur, key) : (main ? ($(main) as HTMLButtonElement | null) : null) ?? list[0];
   next?.focus();
   return true;
 }
