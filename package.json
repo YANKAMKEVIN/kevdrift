@@ -1,6 +1,6 @@
 {
   "name": "kevdrift",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -15,10 +15,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "bot": "node scripts/bot.ts",
-    "e2e": "npm run smoke && npm run partie && npm run clavier && npm run captures",
+    "e2e": "npm run smoke && npm run partie && npm run clavier && npm run grille && npm run captures",
     "smoke": "node tests/e2e/smoke.mjs",
     "partie": "node tests/e2e/partie.mjs",
     "clavier": "node tests/e2e/clavier.mjs",
+    "grille": "node tests/e2e/grille.mjs",
     "captures": "node tests/e2e/captures.mjs",
     "check": "npm run typecheck && npm test && npm run bot && npm run build && npm run e2e",
     "mobile:sync": "npm run build && node mobile/check-dist.mjs && cap sync android",

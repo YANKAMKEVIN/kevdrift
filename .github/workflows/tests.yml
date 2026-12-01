@@ -42,7 +42,7 @@ jobs:
           retention-days: 3
 
   navigateur:
-    name: Fumée (ordinateur, téléphones), parcours complet, clavier, captures
+    name: Fumée (ordinateur, téléphones), parcours complet, clavier, grille top 10, captures
     needs: verif
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -64,6 +64,8 @@ jobs:
         run: npm run partie
       - name: Jeu au clavier (menus, pause, résultats, appuis brefs)
         run: npm run clavier
+      - name: Grille top 10 (accueil, premier geste guidé, contrastes, cibles, résultats)
+        run: npm run grille
       - name: Captures de référence du canvas
         run: npm run captures
       - name: Captures
